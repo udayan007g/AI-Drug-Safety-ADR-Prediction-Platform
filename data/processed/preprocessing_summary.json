@@ -1,0 +1,25 @@
+{
+  "offsides": {
+    "raw_rows": 3206558,
+    "raw_unique_rxnorm_drugs": 2730,
+    "signal_filtered_rows": 436256,
+    "excluded_missing_or_invalid_smiles_rows": 164902,
+    "valid_smiles_rows": 271354,
+    "deduplicated_drug_adr_pairs": 251740,
+    "final_drugs": 711,
+    "final_adr_labels": 30,
+    "positive_label_assignments": 3387
+  },
+  "twosides": {
+    "raw_rows": 42920391,
+    "signal_filtered_rows": 5739127,
+    "excluded_missing_or_invalid_smiles_rows": 2568540,
+    "valid_smiles_rows": 3170587,
+    "deduplicated_unique_pairs_labeled": 50315,
+    "sampled_pairs_cap": 12000,
+    "final_pairs": 12000,
+    "final_adr_labels": 15,
+    "positive_label_assignments": 69226
+  },
+  "catalog_drug_count": 813
+}

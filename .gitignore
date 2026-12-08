@@ -1,0 +1,20 @@
+# Python & environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.DS_Store
+
+# Raw large datasets & archives
+data/raw/*.csv.gz
+data/raw/*.tsv.gz
+data/raw/*.zip
+data/raw/dataset_download
+
+# Large generated feature matrices & model binaries
+data/processed/*.npy
+models/*.joblib
+*.pkl
+*.pt

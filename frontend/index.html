@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explainable AI Drug Safety & ADR Prediction Platform</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand-row">
+        <div>
+          <span class="eyebrow">Computational Pharmacovigilance • RDKit + Scikit-Learn + TreeSHAP</span>
+          <h1>Explainable AI Drug Safety &amp; ADR Prediction Platform</h1>
+        </div>
+        <div class="header-meta" id="header-status">
+          <span class="status-dot"></span>
+          <span>Connecting to API…</span>
+        </div>
+      </div>
+
+      <div class="responsible-use-banner" role="alert" aria-label="Responsible Use Notice">
+        <div class="banner-icon">⚠️</div>
+        <div class="banner-body">
+          <strong>Research &amp; Decision-Support Only — Responsible Use Notice:</strong>
+          Model outputs represent <em>computational association scores</em> learned from historical pharmacovigilance data (OFFSIDES / TWOSIDES) and molecular Morgan fingerprints. They are <strong>not</strong> clinical risk probabilities, medical diagnoses, or prescribing advice. SHAP values quantify <em>model feature attribution</em> over hashed 1,024-bit chemical substructures (subject to bit folding/collisions), <strong>not biological or clinical causality</strong>.
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist" aria-label="Platform Workflows">
+        <button class="tab-btn active" data-tab="single" role="tab" aria-selected="true">
+          1. Individual-Drug ADR
+        </button>
+        <button class="tab-btn" data-tab="combination" role="tab" aria-selected="false">
+          2. Drug-Combination &amp; SHAP
+        </button>
+        <button class="tab-btn" data-tab="cold-start" role="tab" aria-selected="false">
+          3. Cold-Start SMILES
+        </button>
+        <button class="tab-btn" data-tab="evaluation" role="tab" aria-selected="false">
+          4. Evaluation &amp; Methodology
+        </button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: Individual-Drug ADR Prediction -->
+      <section id="tab-single" class="tab-panel active" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Individual-Drug ADR Prediction (OFFSIDES Pathway)</h2>
+              <p class="subtitle">Multi-label Logistic Regression over 1,024-bit RDKit Morgan fingerprints (radius=2).</p>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <div class="field">
+              <label for="single-drug-search">Search Catalogued Drug (Name or RxNorm ID)</label>
+              <input type="text" id="single-drug-search" placeholder="Filter drugs (e.g., aspirin, metformin, atorvastatin)..." autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="single-drug-select">Select Drug</label>
+              <select id="single-drug-select"></select>
+            </div>
+            <div class="field action-field">
+              <button id="btn-predict-single" class="btn btn-primary">Predict Individual ADRs</button>
+            </div>
+          </div>
+
+          <div id="single-drug-meta" class="meta-strip hidden"></div>
+          <div id="single-results" class="results-area"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Drug-Combination ADR Prediction & SHAP Explainability -->
+      <section id="tab-combination" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Drug-Combination ADR Prediction &amp; SHAP Explainability (TWOSIDES Pathway)</h2>
+              <p class="subtitle">Multi-output Random Forest over ordered 2,048-bit fingerprints z = [x<sub>A</sub> &#8214; x<sub>B</sub>], explained via <code>shap.TreeExplainer</code>.</p>
+            </div>
+          </div>
+
+          <div class="combo-controls">
+            <div class="combo-drug-box">
+              <label for="combo-search-a">Drug A Search (Bits 0–1023)</label>
+              <input type="text" id="combo-search-a" placeholder="Search Drug A..." autocomplete="off" />
+              <select id="combo-select-a"></select>
+            </div>
+
+            <div class="swap-col">
+              <button id="btn-swap-drugs" class="btn btn-secondary" title="Swap Drug A and Drug B">⇄ Swap</button>
+            </div>
+
+            <div class="combo-drug-box">
+              <label for="combo-search-b">Drug B Search (Bits 1024–2047)</label>
+              <input type="text" id="combo-search-b" placeholder="Search Drug B..." autocomplete="off" />
+              <select id="combo-select-b"></select>
+            </div>
+          </div>
+
+          <div class="combo-action-bar">
+            <button id="btn-predict-combo" class="btn btn-primary">Predict Combination ADRs</button>
+            <div class="explain-selector">
+              <label for="shap-adr-select">Target ADR for SHAP Explanation:</label>
+              <select id="shap-adr-select"></select>
+              <button id="btn-explain-combo" class="btn btn-accent">Run TreeSHAP</button>
+            </div>
+          </div>
+
+          <div id="combo-meta" class="meta-strip hidden"></div>
+          <div id="combo-results" class="results-area"></div>
+          <div id="shap-results" class="shap-section hidden"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Cold-Start SMILES Prediction -->
+      <section id="tab-cold-start" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Cold-Start Novel Molecule Prediction (SMILES Input)</h2>
+              <p class="subtitle">Validates arbitrary chemical structures with RDKit, computes 1,024-bit Morgan fingerprints, and runs inference with the OFFSIDES Logistic Regression model.</p>
+            </div>
+          </div>
+
+          <div class="presets-row">
+            <span class="presets-label">Sample Presets:</span>
+            <button class="chip" data-smiles="CC(=O)OC1=CC=CC=C1C(=O)O">Aspirin</button>
+            <button class="chip" data-smiles="CC(C)CC1=CC=C(C=C1)C(C)C(=O)O">Ibuprofen</button>
+            <button class="chip" data-smiles="CC(=O)NC1=CC=C(O)C=C1">Acetaminophen</button>
+            <button class="chip" data-smiles="CN1C=NC2=C1C(=O)N(C(=O)N2C)C">Caffeine</button>
+            <button class="chip chip-warn" data-smiles="INVALID_SMILES_TEST((">Invalid SMILES (Test Error)</button>
+          </div>
+
+          <div class="cold-start-input-row">
+            <div class="field grow">
+              <label for="cold-smiles-input">SMILES String</label>
+              <input type="text" id="cold-smiles-input" value="CC(=O)OC1=CC=CC=C1C(=O)O" placeholder="Enter SMILES string (e.g., CC(=O)OC1=CC=CC=C1C(=O)O)" />
+            </div>
+            <div class="field action-field">
+              <button id="btn-predict-cold" class="btn btn-primary">Validate &amp; Predict</button>
+            </div>
+          </div>
+
+          <div id="cold-validation-banner" class="hidden"></div>
+          <div id="cold-results" class="results-area"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Model Evaluation & Methodology Summary -->
+      <section id="tab-evaluation" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Verified Model Evaluation &amp; Methodology Summary</h2>
+              <p class="subtitle">Dynamically loaded from <code>results/evaluation_metrics.json</code> (computed on leakage-free held-out test splits).</p>
+            </div>
+            <button id="btn-refresh-metrics" class="btn btn-secondary">↻ Refresh Metrics</button>
+          </div>
+
+          <div id="evaluation-content" class="evaluation-content">
+            <p class="muted">Loading verified evaluation metrics…</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
