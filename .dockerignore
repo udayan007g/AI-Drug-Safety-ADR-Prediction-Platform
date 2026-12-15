@@ -1,0 +1,11 @@
+.venv/
+venv/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/raw/
+data/processed/*.npy
+data/processed/*.db
+data/processed/*.db.tmp
+tests/

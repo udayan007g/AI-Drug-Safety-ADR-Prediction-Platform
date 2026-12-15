@@ -38,6 +38,19 @@ python -m src.evaluate
 # Run automated tests
 pytest tests -v
 
-# Start the web application
+# Start the web application locally
 uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
+
+## Deploying to Vercel (Frontend) + Render (FastAPI & ML Backend)
+
+Because the Python ML stack (`torch`, `rdkit`, `shap`, `scikit-learn`) exceeds Vercel's 250 MB serverless bundle limit, the repository includes preconfigured split-deployment files:
+
+1. **Deploy the Backend on Render (Docker):**
+   - Go to [Render Blueprints](https://dashboard.render.com/blueprints) and connect this repository (uses `render.yaml` + `Dockerfile`).
+   - All 4 trained models (`models/*.joblib`, `models/*.pt`) are included so predictions and explainability start immediately. *(Optional: mount a disk with `data/processed/ddi_evidence.db` if you also want the 3.69M-row SQLite FAERS lookup online.)*
+   - Note your live Render URL (default expected in `vercel.json`: `https://adr-prediction-platform-api.onrender.com`).
+
+2. **Deploy the Frontend on Vercel:**
+   - Import this repository at [vercel.com/new](https://vercel.com/new) with **Framework Preset: `Other`** and **Root Directory: `.`** (`vercel.json` serves `frontend/` and proxies `/api/*` to the Render backend).
+   - If your Render service has a different URL, update `"destination"` inside `vercel.json` before redeploying.

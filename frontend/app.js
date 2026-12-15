@@ -13,15 +13,21 @@ const state = {
   coldCompareData: null,
 };
 
+const API_BASE = (() => {
+  const param = new URLSearchParams(window.location.search).get("api_base");
+  if (param) return param.replace(/\/+$/, "");
+  return (window.API_BASE_URL || "").replace(/\/+$/, "");
+})();
+
 const API = {
-  drugs: (q = "") => `/api/drugs${q ? `?q=${encodeURIComponent(q)}&limit=100` : "?limit=900"}`,
-  predictSingle: "/api/predict/single",
-  predictCombination: "/api/predict/combination",
-  predictColdStart: "/api/predict/cold-start",
-  explainCombination: "/api/explain/combination",
-  analyzeRegimen: "/api/analyze/regimen",
-  caseStudies: "/api/case-studies",
-  metrics: "/api/metrics",
+  drugs: (q = "") => `${API_BASE}/api/drugs${q ? `?q=${encodeURIComponent(q)}&limit=100` : "?limit=900"}`,
+  predictSingle: `${API_BASE}/api/predict/single`,
+  predictCombination: `${API_BASE}/api/predict/combination`,
+  predictColdStart: `${API_BASE}/api/predict/cold-start`,
+  explainCombination: `${API_BASE}/api/explain/combination`,
+  analyzeRegimen: `${API_BASE}/api/analyze/regimen`,
+  caseStudies: `${API_BASE}/api/case-studies`,
+  metrics: `${API_BASE}/api/metrics`,
 };
 
 function escapeHtml(str) {
