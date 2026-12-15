@@ -441,6 +441,13 @@
     "in_twosides": true
   },
   {
+    "drug_id": "83367",
+    "drug_name": "Atorvastatin",
+    "smiles": "CC(C)c1c(C(=O)Nc2ccccc2)c(-c2ccccc2)c(-c2ccc(F)cc2)n1CCC(O)CC(O)CC(=O)O",
+    "in_offsides": true,
+    "in_twosides": true
+  },
+  {
     "drug_id": "60212",
     "drug_name": "Atovaquone",
     "smiles": "O=C1C(=O)c2ccccc2C(O)=C1C1CCC(c2ccc(Cl)cc2)CC1",
@@ -3108,6 +3115,13 @@
     "in_twosides": true
   },
   {
+    "drug_id": "29046",
+    "drug_name": "Lisinopril",
+    "smiles": "NCCCCC(NC(CCc1ccccc1)C(=O)O)C(=O)N1CCCC1C(=O)O",
+    "in_offsides": true,
+    "in_twosides": true
+  },
+  {
     "drug_id": "42351",
     "drug_name": "Lithium Carbonate",
     "smiles": "O=C([O-])[O-].[Li+].[Li+]",
@@ -4844,6 +4858,13 @@
     "in_twosides": true
   },
   {
+    "drug_id": "36437",
+    "drug_name": "Sertraline",
+    "smiles": "CNC1CCC(c2ccc(Cl)c(Cl)c2)c2ccccc21",
+    "in_offsides": true,
+    "in_twosides": true
+  },
+  {
     "drug_id": "36453",
     "drug_name": "sevoflurane",
     "smiles": "FCOC(C(F)(F)F)C(F)(F)F",
@@ -5590,6 +5611,13 @@
     "drug_name": "vortioxetine",
     "smiles": "Cc1ccc(Sc2ccccc2N2CCNCC2)c(C)c1",
     "in_offsides": false,
+    "in_twosides": true
+  },
+  {
+    "drug_id": "11289",
+    "drug_name": "Warfarin",
+    "smiles": "CC(=O)CC(c1ccccc1)c1c(O)c2ccccc2oc1=O",
+    "in_offsides": true,
     "in_twosides": true
   },
   {

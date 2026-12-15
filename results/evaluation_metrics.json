@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T14:19:23.000278+00:00",
+  "generated_at": "2026-12-15T06:04:00.434928+00:00",
   "datasets": {
     "offsides": {
       "raw_rows": 3206558,
@@ -99,6 +99,34 @@
         "random_state": 42,
         "n_jobs": -1
       }
+    },
+    "individual_drug_gnn": {
+      "features": "Molecular atom-bond graph (22 node features, 6 bond features)",
+      "hyperparameters": {
+        "architecture": "IndividualGNN (EdgeMPNN, degree-normalized + LayerNorm)",
+        "hidden_dim": 64,
+        "num_layers": 3,
+        "dropout": 0.1,
+        "lr": 0.002,
+        "weight_decay": 0.0001,
+        "epochs": 40,
+        "batch_size": 32,
+        "random_state": 42
+      }
+    },
+    "drug_combination_gnn": {
+      "features": "Dual molecular atom-bond graphs [h_A || h_B] via shared Edge-MPNN encoder",
+      "hyperparameters": {
+        "architecture": "CombinationGNN (EdgeMPNN [h_A || h_B || h_A*h_B || |h_A-h_B|])",
+        "hidden_dim": 64,
+        "num_layers": 3,
+        "dropout": 0.1,
+        "lr": 0.002,
+        "weight_decay": 0.0001,
+        "epochs": 35,
+        "batch_size": 256,
+        "random_state": 42
+      }
     }
   },
   "evaluations": {
@@ -164,6 +192,48 @@
       "held_out_drug_count": 108,
       "total_unique_drugs_in_pairs": 719,
       "train_samples": 8625
+    },
+    "individual_gnn_held_out": {
+      "micro_precision": 0.184977,
+      "macro_precision": 0.185447,
+      "micro_recall": 0.296687,
+      "macro_recall": 0.297849,
+      "micro_f1": 0.227877,
+      "macro_f1": 0.223257,
+      "roc_auc_micro": 0.579956,
+      "roc_auc_macro": 0.579992,
+      "pr_auc_micro": 0.19313,
+      "pr_auc_macro": 0.226241,
+      "hamming_loss": 0.311189,
+      "test_samples": 143,
+      "num_labels": 30,
+      "labels_with_both_classes_in_test": 30,
+      "title": "Individual-Drug & Cold-Start Edge-MPNN GNN (Drug-Held-Out OFFSIDES Split)",
+      "split_strategy": "drug_held_out (identical split to Individual Logistic Regression)",
+      "split_ratio": "80/20",
+      "train_samples": 568,
+      "leakage_verified_disjoint_drugs": true
+    },
+    "combination_gnn_pair_disjoint": {
+      "micro_precision": 0.567324,
+      "macro_precision": 0.568153,
+      "micro_recall": 0.753874,
+      "macro_recall": 0.754477,
+      "micro_f1": 0.647429,
+      "macro_f1": 0.647121,
+      "roc_auc_micro": 0.765626,
+      "roc_auc_macro": 0.763475,
+      "pr_auc_micro": 0.681832,
+      "pr_auc_macro": 0.67842,
+      "hamming_loss": 0.323778,
+      "test_samples": 2400,
+      "num_labels": 15,
+      "labels_with_both_classes_in_test": 15,
+      "title": "Drug-Combination Edge-MPNN GNN (Pair-Disjoint TWOSIDES Split)",
+      "split_strategy": "pair_disjoint (identical split to Combination Random Forest)",
+      "split_ratio": "80/20",
+      "train_samples": 9600,
+      "leakage_verified_disjoint_pairs": true
     }
   }
 }

@@ -8,6 +8,7 @@ from typing import Any, Iterable
 import numpy as np
 from rdkit import Chem, RDLogger
 from rdkit.Chem import rdFingerprintGenerator
+from rdkit.Chem.Draw import rdMolDraw2D
 
 # Silence noisy RDKit stderr logs while preserving explicit ValueError diagnostics.
 RDLogger.DisableLog("rdApp.*")
@@ -184,3 +185,46 @@ def get_morgan_bit_environments(
         }
 
     return results
+
+
+def render_molecule_svg(
+    smiles: str,
+    atom_scores: dict[int, float] | None = None,
+    width: int = 280,
+    height: int = 190,
+) -> str:
+    """Render an inline 2D RDKit SVG with optional positive/negative atom highlights."""
+    mol = validate_and_parse_smiles(smiles)
+    drawer = rdMolDraw2D.MolDraw2DSVG(width, height)
+    opts = drawer.drawOptions()
+    opts.clearBackground = False
+
+    highlight_atoms: list[int] = []
+    highlight_colors: dict[int, tuple[float, float, float]] = {}
+    if atom_scores:
+        max_abs = max((abs(v) for v in atom_scores.values()), default=0.0)
+        for idx, score in atom_scores.items():
+            if 0 <= int(idx) < mol.GetNumAtoms() and abs(score) > 0:
+                intensity = min(1.0, abs(score) / max_abs) if max_abs > 0 else 0.7
+                alpha_mix = 0.35 + 0.55 * intensity
+                if score >= 0:
+                    # Green highlight for positive contribution
+                    highlight_colors[int(idx)] = (1.0 - 0.85 * alpha_mix, 0.96, 1.0 - 0.55 * alpha_mix)
+                else:
+                    # Coral-red highlight for negative contribution
+                    highlight_colors[int(idx)] = (0.99, 1.0 - 0.72 * alpha_mix, 1.0 - 0.72 * alpha_mix)
+                highlight_atoms.append(int(idx))
+
+    if highlight_atoms:
+        drawer.DrawMolecule(
+            mol,
+            highlightAtoms=highlight_atoms,
+            highlightAtomColors=highlight_colors,
+        )
+    else:
+        drawer.DrawMolecule(mol)
+    drawer.FinishDrawing()
+    svg = drawer.GetDrawingText()
+    if svg.startswith("<?xml"):
+        svg = svg.split("?>", 1)[-1].lstrip()
+    return svg

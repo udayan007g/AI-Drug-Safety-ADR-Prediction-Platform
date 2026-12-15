@@ -1,0 +1,404 @@
+{
+  "case_studies": [
+    {
+      "id": "cough_cold_dxm_ssri",
+      "category": "Cough and Cold",
+      "title": "Dextromethorphan + Fluoxetine / Paroxetine (CYP2D6 Inhibition & Serotonin Toxicity)",
+      "drugs": ["Dextromethorphan", "Fluoxetine", "Paroxetine"],
+      "pairs": [
+        ["Dextromethorphan", "Fluoxetine"],
+        ["Dextromethorphan", "Paroxetine"]
+      ],
+      "common_use": "Over-the-counter antitussive (cough suppressant) used for upper respiratory symptoms alongside chronic SSRI antidepressant therapy.",
+      "documented_interaction": "Potent inhibition of CYP2D6-mediated dextromethorphan metabolism leading to central nervous system dextromethorphan accumulation and excess serotonergic signaling.",
+      "evidence_status": "Established Clinical",
+      "severity": "Severe",
+      "severity_color": "red",
+      "interaction_type": "Pharmacokinetic (CYP2D6 Inhibition) + Pharmacodynamic (Serotonergic Synergy)",
+      "symptoms": [
+        "Agitation and confusion",
+        "Neuromuscular hyperactivity (clonus, tremor, hyperreflexia)",
+        "Autonomic instability (diaphoresis, tachycardia, hyperthermia)",
+        "Dizziness and drowsiness"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "Hepatic Metabolism (CYP2D6)",
+        "enzyme_pathway": "CYP2D6 inhibition by fluoxetine (and active metabolite norfluoxetine) or paroxetine blocks O-demethylation of dextromethorphan to dextrorphan.",
+        "pharmacodynamics": "Accumulated parent dextromethorphan inhibits serotonin reuptake and antagonizes NMDA receptors, synergizing with SSRI serotonin transporter blockade.",
+        "covalent_bond_formed": false,
+        "mechanism_note": "No covalent bond forms between drug molecules; toxicity arises from enzyme inhibition and additive receptor/transporter pharmacology."
+      },
+      "emergency_warning": "Seek urgent medical evaluation if fever, severe muscle rigidity/twitching, rapid heart rate, or sudden confusion develops.",
+      "references": [
+        {
+          "source": "FDA / NIH PubMed Literature",
+          "citation": "FDA product labeling and clinical case reports of serotonin toxicity with dextromethorphan + CYP2D6-inhibiting SSRIs (fluoxetine, paroxetine)."
+        }
+      ],
+      "knowledge_gaps": "Exact dose-threshold variability across CYP2D6 poor, intermediate, and ultrarapid metabolizer genotypes remains under-quantified in large prospective cohorts."
+    },
+    {
+      "id": "fever_acetaminophen_warfarin",
+      "category": "Fever",
+      "title": "Acetaminophen + Warfarin (CYP2E1/NAPQI Pathway & Anticoagulant Potentiation)",
+      "drugs": ["Acetaminophen", "Warfarin"],
+      "pairs": [["Acetaminophen", "Warfarin"]],
+      "common_use": "Antipyretic/analgesic fever and pain control in patients receiving chronic warfarin anticoagulation (often chosen as an alternative to NSAIDs).",
+      "documented_interaction": "Repeated or higher-dose acetaminophen (>2 g/day for multiple consecutive days) can significantly increase INR and bleeding risk without altering warfarin plasma levels.",
+      "evidence_status": "Established Clinical",
+      "severity": "Major",
+      "severity_color": "orange",
+      "interaction_type": "Pharmacodynamic (Vitamin K-Dependent Clotting Factor Suppression)",
+      "symptoms": [
+        "Unexplained bruising or nosebleeds",
+        "Prolonged bleeding from minor cuts",
+        "Gastrointestinal bleeding (dark/tarry stools)",
+        "Elevated INR on laboratory testing"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "Hepatic Metabolism (CYP2E1 -> NAPQI) & Downstream Hepatic Coagulation Synthesis",
+        "enzyme_pathway": "Hepatic CYP2E1 oxidizes a fraction of acetaminophen to reactive NAPQI; oxidative intermediates interfere with vitamin K-dependent gamma-carboxylation alongside warfarin VKOR inhibition.",
+        "pharmacodynamics": "Additive reduction in functional clotting factors II, VII, IX, and X without direct inhibition of warfarin metabolic clearance.",
+        "covalent_bond_formed": false,
+        "mechanism_note": "No chemical bond forms between acetaminophen and warfarin; interaction is mediated through metabolic intermediates and the vitamin K coagulation cycle."
+      },
+      "emergency_warning": "Seek prompt medical attention for signs of serious bleeding (vomiting blood, black stools, severe headache, or uncontrolled bleeding).",
+      "references": [
+        {
+          "source": "PubMed / NIH Clinical Trials",
+          "citation": "Randomized controlled trials and case-control studies documenting INR increases (approx. 0.6–1.2 units) during sustained >=2 g/day acetaminophen co-administration with warfarin."
+        }
+      ],
+      "knowledge_gaps": "Individual threshold sensitivity under glutathione depletion, malnutrition, alcohol use, or acute febrile illness needs better quantitative modeling."
+    },
+    {
+      "id": "headache_sumatriptan_ssri",
+      "category": "Headache",
+      "title": "Sumatriptan + SSRIs (Fluoxetine / Sertraline / Paroxetine) — Conflicting Evidence Case Study",
+      "drugs": ["Sumatriptan", "Fluoxetine", "Sertraline", "Paroxetine"],
+      "pairs": [
+        ["Sumatriptan", "Fluoxetine"],
+        ["Sumatriptan", "Sertraline"],
+        ["Sumatriptan", "Paroxetine"]
+      ],
+      "common_use": "Acute migraine treatment (5-HT1B/1D agonist) in patients taking daily SSRI therapy for depression or anxiety.",
+      "documented_interaction": "FDA issued a 2006 public health advisory for potential serotonin syndrome, whereas large real-world EHR cohort analyses report very low absolute incidence.",
+      "evidence_status": "Limited or Conflicting Evidence",
+      "severity": "Moderate",
+      "severity_color": "yellow",
+      "interaction_type": "Pharmacodynamic (Serotonergic Receptor Activity — Regulatory Warning vs. Cohort Evidence)",
+      "symptoms": [
+        "Agitation or restlessness",
+        "Tachycardia or flushing",
+        "Diaphoresis or tremor",
+        "Dizziness or headache overlap"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "Receptor Pharmacodynamics (CNS Serotonin Signaling)",
+        "enzyme_pathway": "No shared primary CYP enzyme bottleneck; sumatriptan is primarily metabolized by MAO-A.",
+        "pharmacodynamics": "SSRIs increase synaptic serotonin via SERT blockade, while sumatriptan selectively activates 5-HT1B/1D receptors (mechanistic debate exists because severe serotonin toxicity is driven mainly by 5-HT2A).",
+        "covalent_bond_formed": false,
+        "mechanism_note": "No chemical bond between molecules; illustrates receptor-level pharmacodynamic hypothesis with conflicting clinical risk estimates."
+      },
+      "emergency_warning": "Seek medical care if severe neuromuscular symptoms (clonus, rigidity), high fever, or altered mental status occur.",
+      "references": [
+        {
+          "source": "PubMed PMID: 18092054",
+          "citation": "Evans RW (2007). The FDA alert on serotonin syndrome with combined use of SSRIs or SNRIs and triptans: an analysis of the 29 case reports."
+        },
+        {
+          "source": "PubMed PMID: 19925619",
+          "citation": "Gillman PK (2010). Triptans, serotonin agonists, and serotonin syndrome (serotonin toxicity): a review."
+        },
+        {
+          "source": "PubMed PMID: 20618823 / 20518776",
+          "citation": "American Headache Society (2010) position paper evaluating the FDA triptan + SSRI/SNRI serotonin syndrome alert."
+        },
+        {
+          "source": "PubMed PMID: 29482205",
+          "citation": "Orlova Y et al. (2018). Association of coprescription of triptan antimigraine drugs and SSRI/SNRI antidepressants with serotonin syndrome."
+        }
+      ],
+      "knowledge_gaps": "Substantial gap between regulatory precaution (based on spontaneous reports) and low observed EHR event rates; risk modifiers such as polypharmacy with additional serotonergics remain poorly quantified."
+    },
+    {
+      "id": "pain_warfarin_nsaid",
+      "category": "Pain and Inflammation",
+      "title": "Warfarin + Aspirin / Ibuprofen (Dual Hemostatic Impairment & GI Ulceration)",
+      "drugs": ["Warfarin", "Aspirin", "Ibuprofen"],
+      "pairs": [
+        ["Warfarin", "Aspirin"],
+        ["Warfarin", "Ibuprofen"]
+      ],
+      "common_use": "Analgesic, anti-inflammatory, or cardiovascular antiplatelet therapy combined with oral anticoagulation.",
+      "documented_interaction": "Multi-fold elevation in gastrointestinal bleeding and major hemorrhage risk due to combined antiplatelet, anticoagulant, and gastric mucosal effects.",
+      "evidence_status": "Established Clinical",
+      "severity": "Severe",
+      "severity_color": "red",
+      "interaction_type": "Pharmacodynamic Synergy (Primary + Secondary Hemostasis) & GI Mucosal Injury",
+      "symptoms": [
+        "Gastrointestinal bleeding (black tarry stools, hematemesis)",
+        "Abdominal pain or dyspepsia",
+        "Easy bruising, epistaxis, or prolonged bleeding",
+        "Fatigue or dizziness secondary to anaemia"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "Systemic Hemostasis, Gastric Mucosa & Plasma Protein/CYP2C9 Modulation",
+        "enzyme_pathway": "NSAIDs inhibit gastric/platelet COX-1 (suppressing thromboxane A2 and protective gastric prostaglandins) while warfarin inhibits hepatic VKOR; some NSAIDs also modulate CYP2C9 or transiently displace albumin-bound warfarin.",
+        "pharmacodynamics": "Simultaneous blockade of platelet plug formation (primary hemostasis) and fibrin clot stabilization (secondary hemostasis) turns minor NSAID-induced mucosal erosions into severe GI hemorrhage.",
+        "covalent_bond_formed": false,
+        "mechanism_note": "No direct drug-drug covalent reaction; synergistic toxicity results from hitting sequential hemostatic and mucosal-protective pathways."
+      },
+      "emergency_warning": "Emergency warning: seek immediate medical attention for black/bloody stools, vomiting blood, severe abdominal pain, or sudden neurological symptoms.",
+      "references": [
+        {
+          "source": "PubMed PMID: 11568435",
+          "citation": "Clinical pharmacoepidemiology evaluation of upper GI bleeding risk with warfarin and NSAIDs/aspirin."
+        },
+        {
+          "source": "PubMed PMID: 17698822",
+          "citation": "Clinical evidence on combined anticoagulant and NSAID/antiplatelet hemorrhage risk."
+        },
+        {
+          "source": "PubMed PMID: 8672833",
+          "citation": "Mechanistic and clinical investigation of NSAID-warfarin bleeding interactions."
+        }
+      ],
+      "knowledge_gaps": "Optimal gastroprotection strategies and individualized bleeding risk stratification across elderly and renal-impaired subgroups warrant further comparative study."
+    },
+    {
+      "id": "pain_ibuprofen_aspirin_cox1",
+      "category": "Pain and Inflammation",
+      "title": "Ibuprofen + Aspirin (Competitive COX-1 Active-Site Interference)",
+      "drugs": ["Ibuprofen", "Aspirin"],
+      "pairs": [["Ibuprofen", "Aspirin"]],
+      "common_use": "Over-the-counter ibuprofen for pain/fever taken by patients on daily low-dose aspirin for cardioprotection.",
+      "documented_interaction": "Reversible binding of ibuprofen inside the platelet COX-1 channel sterically blocks aspirin from irreversibly acetylating Ser530 when ibuprofen is taken beforehand or chronically.",
+      "evidence_status": "Established Clinical",
+      "severity": "Moderate",
+      "severity_color": "yellow",
+      "interaction_type": "Pharmacodynamic Competition (COX-1 Binding Channel) + Additive GI Irritation",
+      "symptoms": [
+        "Attenuated cardioprotective antiplatelet effect (subclinical)",
+        "Gastric irritation or epigastric discomfort",
+        "Gastrointestinal bleeding risk with chronic dual NSAID exposure"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "Target Enzyme Binding (Platelet COX-1 Active Site)",
+        "enzyme_pathway": "Ibuprofen occupies the COX-1 hydrophobic channel reversibly, preventing irreversible Ser530 acetylation by aspirin.",
+        "pharmacodynamics": "Order-dependent antagonism of aspirin's antiplatelet thromboxane A2 suppression, paired with additive inhibition of protective gastric mucosal prostaglandins.",
+        "covalent_bond_formed": false,
+        "mechanism_note": "Steric competition at the COX-1 enzyme pocket—the two drug molecules do not react with each other."
+      },
+      "emergency_warning": "Seek medical evaluation for persistent stomach pain, black stools, or cardiovascular symptoms; never alter prescribed cardioprotective aspirin without clinician guidance.",
+      "references": [
+        {
+          "source": "PubMed PMID: 11752357",
+          "citation": "Catella-Lawson F et al. (2001). Cyclooxygenase inhibitors and the antiplatelet effects of aspirin. N Engl J Med 345(25):1809-1817."
+        }
+      ],
+      "knowledge_gaps": "Long-term clinical cardiovascular event magnitude across enteric-coated aspirin formulations and intermittent vs. chronic ibuprofen regimens remains actively debated."
+    },
+    {
+      "id": "pain_triple_whammy_aki",
+      "category": "Pain and Inflammation",
+      "title": "Triple Whammy: Ibuprofen / Aspirin (NSAID) + Lisinopril (ACEi) + Furosemide (Diuretic)",
+      "drugs": ["Ibuprofen", "Lisinopril", "Furosemide"],
+      "pairs": [
+        ["Ibuprofen", "Lisinopril"],
+        ["Ibuprofen", "Furosemide"],
+        ["Lisinopril", "Furosemide"]
+      ],
+      "common_use": "Pain/arthritis management with an NSAID in a patient treated for hypertension or heart failure with an ACE inhibitor and loop diuretic.",
+      "documented_interaction": "Concurrent triple therapy strips renal glomerular autoregulation, markedly increasing the rate of Acute Kidney Injury (AKI), particularly during the first 30 days.",
+      "evidence_status": "Established Clinical",
+      "severity": "Severe",
+      "severity_color": "red",
+      "interaction_type": "Multi-Drug Hemodynamic & Renal Autoregulatory Failure",
+      "symptoms": [
+        "Decreased urine output (oliguria)",
+        "Peripheral oedema / fluid retention",
+        "Fatigue, nausea, or confusion (azotemia)",
+        "Hyperkalemia and dizziness/hypotension"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "Renal Glomerular Hemodynamics & Elimination",
+        "enzyme_pathway": "1) NSAIDs inhibit renal COX prostaglandins -> afferent arteriole vasoconstriction. 2) ACE inhibitors reduce angiotensin II -> efferent arteriole vasodilation. 3) Diuretics induce intravascular volume depletion.",
+        "pharmacodynamics": "Combined afferent inflow drop and efferent outflow dilation collapses intraglomerular filtration pressure, precipitating acute kidney injury.",
+        "covalent_bond_formed": false,
+        "mechanism_note": "Classic three-way physiological cascade across distinct vascular/tubular targets rather than a direct drug-drug chemical reaction."
+      },
+      "emergency_warning": "Seek urgent medical care if urine output drops noticeably, legs/ankles swell rapidly, or severe dizziness/shortness of breath occurs.",
+      "references": [
+        {
+          "source": "PubMed PMID: 15676048",
+          "citation": "Loboz KK, Shenfield GM (2005). Drug combinations and impaired renal function -- the 'triple whammy'. Br J Clin Pharmacol 59(2):239-243."
+        },
+        {
+          "source": "PubMed PMID: 23299844",
+          "citation": "Lapi F et al. (2013). Concurrent use of diuretics, ACE inhibitors, and ARBs with NSAIDs and risk of acute kidney injury: nested case-control study. BMJ 346:e8525."
+        },
+        {
+          "source": "PubMed PMID: 10772593",
+          "citation": "Thomas MC (2000). Diuretics, ACE inhibitors and NSAIDs—the triple whammy. Med J Aust."
+        }
+      ],
+      "knowledge_gaps": "Short-course OTC NSAID duration thresholds and baseline eGFR cutoffs for safe vs. high-risk exposure still require finer risk-scoring tools."
+    },
+    {
+      "id": "infection_clarithromycin_statin",
+      "category": "Common Infections",
+      "title": "Clarithromycin + Simvastatin / Atorvastatin (CYP3A4 & OATP1B1 Inhibition)",
+      "drugs": ["Clarithromycin", "Simvastatin", "Atorvastatin"],
+      "pairs": [
+        ["Clarithromycin", "Simvastatin"],
+        ["Clarithromycin", "Atorvastatin"]
+      ],
+      "common_use": "Macrolide antibiotic treatment for respiratory or skin infections in patients taking chronic cholesterol-lowering statin therapy.",
+      "documented_interaction": "Clarithromycin strongly inhibits intestinal/hepatic CYP3A4 and hepatic OATP1B1 uptake, causing multi-fold surges in statin exposure and elevated risk of myopathy and rhabdomyolysis.",
+      "evidence_status": "Established Clinical",
+      "severity": "Severe",
+      "severity_color": "red",
+      "interaction_type": "Pharmacokinetic (Mechanism-Based CYP3A4 + OATP1B1 Transporter Inhibition)",
+      "symptoms": [
+        "Diffuse muscle pain, tenderness, or weakness (myopathy)",
+        "Dark tea-colored urine (myoglobinuria)",
+        "Fatigue and malaise",
+        "Secondary acute kidney injury from rhabdomyolysis"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "Intestinal First-Pass & Hepatic Uptake/Metabolism (CYP3A4 & OATP1B1)",
+        "enzyme_pathway": "Clarithromycin forms a metabolic intermediate complex that inactivates CYP3A4 and inhibits OATP1B1-mediated hepatic uptake of statin acids.",
+        "pharmacodynamics": "Elevated systemic statin exposure causes skeletal muscle mitochondrial dysfunction and myocyte breakdown (rhabdomyolysis), releasing nephrotoxic myoglobin.",
+        "covalent_bond_formed": false,
+        "mechanism_note": "No chemical bond forms between clarithromycin and statin molecules; the macrolide inactivates the metabolizing enzyme CYP3A4."
+      },
+      "emergency_warning": "Emergency warning: seek immediate medical attention for severe unexplained muscle pain/weakness or dark/cola-colored urine.",
+      "references": [
+        {
+          "source": "FDA Drug Safety Labeling & NIH PubMed Literature",
+          "citation": "FDA contraindication for clarithromycin + simvastatin and caution/temporary suspension guidance for atorvastatin due to CYP3A4/OATP1B1 inhibition."
+        }
+      ],
+      "knowledge_gaps": "Genetic OATP1B1 (SLCO1B1) polymorphism interaction effects during short macrolide courses remain incompletely characterized in routine practice."
+    },
+    {
+      "id": "infection_ciprofloxacin_tizanidine",
+      "category": "Common Infections",
+      "title": "Ciprofloxacin + Tizanidine (Potent CYP1A2 Inhibition & Severe Hypotension)",
+      "drugs": ["Ciprofloxacin", "Tizanidine"],
+      "pairs": [["Ciprofloxacin", "Tizanidine"]],
+      "common_use": "Fluoroquinolone antibiotic therapy prescribed alongside tizanidine for muscle spasticity or spasms.",
+      "documented_interaction": "Ciprofloxacin inhibits CYP1A2-mediated presystemic clearance of tizanidine, dramatically raising plasma tizanidine exposure and causing profound hypotension and sedation.",
+      "evidence_status": "Established Clinical",
+      "severity": "Severe",
+      "severity_color": "red",
+      "interaction_type": "Pharmacokinetic (Potent CYP1A2 Presystemic Clearance Inhibition)",
+      "symptoms": [
+        "Severe hypotension and dizziness/syncope",
+        "Extreme drowsiness and psychomotor impairment",
+        "Bradycardia",
+        "Dry mouth and weakness"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "First-Pass Hepatic Metabolism (CYP1A2)",
+        "enzyme_pathway": "Ciprofloxacin inhibits hepatic CYP1A2, blocking the extensive presystemic metabolism that normally clears most oral tizanidine before systemic circulation.",
+        "pharmacodynamics": "Markedly elevated systemic tizanidine over-activates central alpha-2 adrenergic receptors, suppressing sympathetic outflow.",
+        "covalent_bond_formed": false,
+        "mechanism_note": "Enzyme inhibition in hepatic microsomes—no direct reaction between ciprofloxacin and tizanidine."
+      },
+      "emergency_warning": "Seek emergency medical care for severe lightheadedness, fainting, dangerously low blood pressure, or extreme unresponsiveness.",
+      "references": [
+        {
+          "source": "PubMed PMID: 15592331",
+          "citation": "Granfors MT, Backman JT, Neuvonen M, Neuvonen PJ (2004). Ciprofloxacin greatly increases concentrations and hypotensive effect of tizanidine by inhibiting its CYP1A2-mediated presystemic metabolism. Clin Pharmacol Ther 76(6):598-606."
+        }
+      ],
+      "knowledge_gaps": "Dose-response recovery timelines after stopping ciprofloxacin in patients with concurrent hepatic impairment need further PK study."
+    },
+    {
+      "id": "infection_tmpsmx_warfarin",
+      "category": "Common Infections",
+      "title": "Sulfamethoxazole / Trimethoprim + Warfarin (CYP2C9 Inhibition & Bleeding)",
+      "drugs": ["Sulfamethoxazole", "Trimethoprim", "Warfarin"],
+      "pairs": [
+        ["Sulfamethoxazole", "Warfarin"],
+        ["Trimethoprim", "Warfarin"]
+      ],
+      "common_use": "Urinary tract or skin/soft-tissue antibiotic treatment in patients maintained on chronic warfarin.",
+      "documented_interaction": "Sulfamethoxazole inhibits CYP2C9 clearance of the potent S-warfarin enantiomer, while gut flora vitamin K suppression and protein displacement further elevate INR and major bleeding risk.",
+      "evidence_status": "Established Clinical",
+      "severity": "Severe",
+      "severity_color": "red",
+      "interaction_type": "Pharmacokinetic (CYP2C9 Inhibition) + Microbiome Vitamin K Reduction",
+      "symptoms": [
+        "Elevated INR / over-anticoagulation",
+        "Gastrointestinal or urinary bleeding",
+        "Easy bruising or nosebleeds",
+        "Dizziness or weakness from blood loss"
+      ],
+      "molecular_mechanism": {
+        "adme_stage": "Hepatic Clearance (CYP2C9), Plasma Protein Binding & Gut Vitamin K Synthesis",
+        "enzyme_pathway": "Sulfamethoxazole selectively inhibits CYP2C9, impairing hydroxylation and clearance of S-warfarin; sulfonamides can also displace albumin-bound warfarin and reduce intestinal vitamin K synthesis.",
+        "pharmacodynamics": "Higher free S-warfarin levels and reduced vitamin K reserves markedly amplify suppression of clotting factors II, VII, IX, and X.",
+        "covalent_bond_formed": false,
+        "mechanism_note": "No chemical bonding between drugs; caused by CYP2C9 enzymatic inhibition and indirect vitamin K depletion."
+      },
+      "emergency_warning": "Seek urgent medical care for signs of hemorrhage (blood in urine/stool, coughing/vomiting blood, severe headache).",
+      "references": [
+        {
+          "source": "PubMed PMID: 12019187",
+          "citation": "Wen X et al. In vitro validation of selective CYP2C9 inhibition by sulfamethoxazole."
+        },
+        {
+          "source": "PubMed PMID: 22269622",
+          "citation": "Bailie GR et al. Cohort evaluation of antibiotic co-prescription and bleeding hospitalization risk in warfarin users."
+        },
+        {
+          "source": "PubMed PMID: 24657899",
+          "citation": "Schelleman H et al. Comparative risk of serious bleeding with TMP-SMX and other antibiotics in warfarin patients."
+        },
+        {
+          "source": "PubMed PMID: 28417267",
+          "citation": "Powers A et al. Evaluation of preemptive warfarin dose adjustments during TMP-SMX initiation."
+        }
+      ],
+      "knowledge_gaps": "Standardized preemptive warfarin dose-reduction percentages across different renal functions and baseline INRs remain an area of active clinical research."
+    }
+  ],
+  "multi_drug_patterns": [
+    {
+      "id": "triple_whammy_pattern",
+      "name": "Triple Whammy Renal Cascade (NSAID + ACE Inhibitor + Diuretic)",
+      "required_groups": [
+        ["ibuprofen", "aspirin", "naproxen", "diclofenac", "celecoxib", "meloxicam", "indomethacin", "ketorolac"],
+        ["lisinopril", "enalapril", "ramipril", "captopril", "losartan", "valsartan"],
+        ["furosemide", "hydrochlorothiazide", "bumetanide", "torsemide", "spironolactone"]
+      ],
+      "severity": "Severe",
+      "severity_color": "red",
+      "mechanism": "Simultaneous NSAID afferent arteriole constriction, ACEi/ARB efferent arteriole dilation, and diuretic volume depletion collapse glomerular filtration pressure (PMID: 23299844, PMID: 15676048).",
+      "symptoms": ["Acute kidney injury", "Decreased urine output", "Peripheral oedema", "Hyperkalemia", "Fatigue"]
+    },
+    {
+      "id": "serotonergic_burden_pattern",
+      "name": "Compounding Serotonergic & CYP2D6 Burden (3+ Serotonergic/CYP2D6 Agents)",
+      "min_matches": 2,
+      "drug_pool": ["fluoxetine", "paroxetine", "sertraline", "citalopram", "escitalopram", "venlafaxine", "duloxetine", "dextromethorphan", "tramadol", "sumatriptan"],
+      "severity": "Major",
+      "severity_color": "orange",
+      "mechanism": "Combining multiple serotonergic agents or CYP2D6 inhibitors raises cumulative synaptic serotonin exposure and risk of neuromuscular/autonomic toxicity.",
+      "symptoms": ["Agitation", "Tremor or clonus", "Diaphoresis", "Tachycardia", "Hyperthermia"]
+    },
+    {
+      "id": "bleeding_cascade_pattern",
+      "name": "Compounding Anticoagulant / Antiplatelet / NSAID Bleeding Burden",
+      "min_matches": 2,
+      "drug_pool": ["warfarin", "aspirin", "ibuprofen", "naproxen", "clopidogrel", "heparin", "enoxaparin", "apixaban", "rivaroxaban", "sulfamethoxazole", "acetaminophen"],
+      "severity": "Severe",
+      "severity_color": "red",
+      "mechanism": "Additive impairment of primary platelet aggregation, secondary coagulation cascade, or gastric mucosal prostaglandin protection compounds GI and systemic bleeding risk.",
+      "symptoms": ["Gastrointestinal bleeding", "Easy bruising", "Anaemia", "Epistaxis", "Dizziness"]
+    }
+  ]
+}

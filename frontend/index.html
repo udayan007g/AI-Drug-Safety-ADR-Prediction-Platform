@@ -1,93 +1,187 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Explainable AI Drug Safety & ADR Prediction Platform</title>
+  <title>Explainable AI Drug–Drug Interaction & ADR Prediction Platform</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="top-header">
       <div class="brand-row">
-        <div>
-          <span class="eyebrow">Computational Pharmacovigilance • RDKit + Scikit-Learn + TreeSHAP</span>
-          <h1>Explainable AI Drug Safety &amp; ADR Prediction Platform</h1>
+        <div class="brand-title-group">
+          <div class="pill-row">
+            <span class="eyebrow-pill">AI Drug–Drug Interaction Platform</span>
+            <span class="tech-pill">OFFSIDES &amp; TWOSIDES • PubMed/FDA Evidence • Random Forest (TreeSHAP) • Edge-MPNN GNN</span>
+          </div>
+          <h1>Explainable AI Drug–Drug Interaction &amp; Side Effect Prediction Platform</h1>
         </div>
-        <div class="header-meta" id="header-status">
-          <span class="status-dot"></span>
-          <span>Connecting to API…</span>
+        <div class="header-actions">
+          <div class="header-meta" id="header-status">
+            <span class="status-dot"></span>
+            <span>Connecting to API…</span>
+          </div>
+          <button id="btn-theme-toggle" class="btn btn-secondary btn-sm" title="Toggle Dark / Light Mode" aria-label="Toggle theme">
+            🌙 Dark Mode
+          </button>
         </div>
       </div>
 
       <div class="responsible-use-banner" role="alert" aria-label="Responsible Use Notice">
         <div class="banner-icon">⚠️</div>
         <div class="banner-body">
-          <strong>Research &amp; Decision-Support Only — Responsible Use Notice:</strong>
-          Model outputs represent <em>computational association scores</em> learned from historical pharmacovigilance data (OFFSIDES / TWOSIDES) and molecular Morgan fingerprints. They are <strong>not</strong> clinical risk probabilities, medical diagnoses, or prescribing advice. SHAP values quantify <em>model feature attribution</em> over hashed 1,024-bit chemical substructures (subject to bit folding/collisions), <strong>not biological or clinical causality</strong>.
+          <strong>Research &amp; Educational Decision-Support Only:</strong>
+          Model outputs represent computational association scores and aggregated pharmacovigilance signals—<strong>not</strong> clinical risk probabilities, medical diagnoses, or prescribing advice. Never start, stop, or change medicines without consulting a doctor or pharmacist. Absence of a recorded interaction does not prove safety, and SHAP/GNN attributions do not imply biological causality.
         </div>
       </div>
 
       <nav class="tab-nav" role="tablist" aria-label="Platform Workflows">
-        <button class="tab-btn active" data-tab="single" role="tab" aria-selected="true">
-          1. Individual-Drug ADR
+        <button class="tab-btn active" data-tab="network" role="tab" aria-selected="true">
+          <span class="tab-num">01</span> Multi-Drug Network
+        </button>
+        <button class="tab-btn" data-tab="cases" role="tab" aria-selected="false">
+          <span class="tab-num">02</span> Case Studies
         </button>
         <button class="tab-btn" data-tab="combination" role="tab" aria-selected="false">
-          2. Drug-Combination &amp; SHAP
+          <span class="tab-num">03</span> Pairwise SHAP &amp; GNN
+        </button>
+        <button class="tab-btn" data-tab="single" role="tab" aria-selected="false">
+          <span class="tab-num">04</span> Individual-Drug ADR
         </button>
         <button class="tab-btn" data-tab="cold-start" role="tab" aria-selected="false">
-          3. Cold-Start SMILES
+          <span class="tab-num">05</span> Cold-Start SMILES
         </button>
         <button class="tab-btn" data-tab="evaluation" role="tab" aria-selected="false">
-          4. Evaluation &amp; Methodology
+          <span class="tab-num">06</span> Benchmarks &amp; Evidence
         </button>
       </nav>
     </header>
 
     <main class="main-content">
-      <!-- TAB 1: Individual-Drug ADR Prediction -->
-      <section id="tab-single" class="tab-panel active" role="tabpanel">
+      <!-- TAB 01: Multi-Drug Interaction Network & Regimen Analyzer -->
+      <section id="tab-network" class="tab-panel active" role="tabpanel">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>Individual-Drug ADR Prediction (OFFSIDES Pathway)</h2>
-              <p class="subtitle">Multi-label Logistic Regression over 1,024-bit RDKit Morgan fingerprints (radius=2).</p>
+              <h2>Multi-Drug Interaction Network &amp; Side-Effect Analyzer <span class="badge badge-subtle">2+ Medicines</span></h2>
+              <p class="subtitle">Analyze pairwise and 3+ drug compounding risks across curated clinical literature, 3.44M TWOSIDES signals, and ML models.</p>
             </div>
           </div>
 
-          <div class="controls-grid">
-            <div class="field">
-              <label for="single-drug-search">Search Catalogued Drug (Name or RxNorm ID)</label>
-              <input type="text" id="single-drug-search" placeholder="Filter drugs (e.g., aspirin, metformin, atorvastatin)..." autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="single-drug-select">Select Drug</label>
-              <select id="single-drug-select"></select>
-            </div>
-            <div class="field action-field">
-              <button id="btn-predict-single" class="btn btn-primary">Predict Individual ADRs</button>
-            </div>
+          <div class="presets-row">
+            <span class="presets-label">Clinical Regimen Presets:</span>
+            <button class="chip regimen-preset" data-drugs="Ibuprofen,Lisinopril,Furosemide">Triple Whammy (3 Drugs • AKI)</button>
+            <button class="chip regimen-preset" data-drugs="Warfarin,Aspirin,Acetaminophen">Warfarin + Aspirin + Acetaminophen</button>
+            <button class="chip regimen-preset" data-drugs="Dextromethorphan,Fluoxetine">Cough/Cold: Dextromethorphan + Fluoxetine</button>
+            <button class="chip regimen-preset" data-drugs="Clarithromycin,Simvastatin">Infection: Clarithromycin + Simvastatin</button>
+            <button class="chip regimen-preset" data-drugs="Sumatriptan,Sertraline">Migraine: Sumatriptan + Sertraline (Gap)</button>
           </div>
 
-          <div id="single-drug-meta" class="meta-strip hidden"></div>
-          <div id="single-results" class="results-area"></div>
+          <div class="regimen-builder">
+            <div class="regimen-add-row">
+              <div class="field">
+                <label for="regimen-drug-search">Filter Medicines</label>
+                <input type="text" id="regimen-drug-search" placeholder="Search by drug name or RxNorm ID…" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="regimen-drug-select">Select Medicine to Add</label>
+                <select id="regimen-drug-select"></select>
+              </div>
+              <div class="field action-field">
+                <button id="btn-add-regimen-drug" class="btn btn-secondary">＋ Add Medicine</button>
+              </div>
+              <div class="field action-field">
+                <button id="btn-analyze-regimen" class="btn btn-primary">Analyze Regimen Graph</button>
+              </div>
+            </div>
+
+            <div class="regimen-chips-wrap">
+              <span class="presets-label">Active Medicines (<span id="regimen-count">0</span>):</span>
+              <div id="regimen-chip-list" class="regimen-chip-list"></div>
+            </div>
+
+            <details class="patient-details">
+              <summary>Optional Patient-Specific Context Factors (Age, Renal/Hepatic Function, Conditions, Allergies)</summary>
+              <div class="patient-grid">
+                <div class="field">
+                  <label for="pt-age">Age (Years)</label>
+                  <input type="number" id="pt-age" min="0" max="120" placeholder="e.g., 72" />
+                </div>
+                <div class="field">
+                  <label for="pt-renal">Renal Function</label>
+                  <select id="pt-renal">
+                    <option value="normal">Normal / Unknown</option>
+                    <option value="impaired">Impaired (CKD / Reduced eGFR)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pt-hepatic">Hepatic Function</label>
+                  <select id="pt-hepatic">
+                    <option value="normal">Normal / Unknown</option>
+                    <option value="impaired">Impaired (Liver Disease)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pt-conditions">Existing Conditions (comma-separated)</label>
+                  <input type="text" id="pt-conditions" placeholder="e.g., hypertension, GI ulcer" />
+                </div>
+                <div class="field">
+                  <label for="pt-allergies">Known Allergies (comma-separated)</label>
+                  <input type="text" id="pt-allergies" placeholder="e.g., sulfa, NSAID" />
+                </div>
+                <div class="field">
+                  <label for="pt-other-meds">Other Medicines Note</label>
+                  <input type="text" id="pt-other-meds" placeholder="Optional unlisted OTC / supplements" />
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div id="network-emergency-banner" class="hidden"></div>
+          <div id="network-results" class="network-results"></div>
         </div>
       </section>
 
-      <!-- TAB 2: Drug-Combination ADR Prediction & SHAP Explainability -->
+      <!-- TAB 02: Common Drug Combinations & Case Studies -->
+      <section id="tab-cases" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Common Drug Combinations &amp; Documented Case Studies <span class="badge badge-subtle">Verified Evidence</span></h2>
+              <p class="subtitle">Evidence-based PK/PD mechanisms, symptoms, PubMed/FDA references, and research gaps across everyday clinical scenarios.</p>
+            </div>
+          </div>
+
+          <div id="case-category-pills" class="presets-row"></div>
+          <div id="case-studies-grid" class="case-studies-grid">
+            <p class="muted">Loading documented case studies…</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 03: Pairwise ML & Structural Explainability -->
       <section id="tab-combination" class="tab-panel" role="tabpanel">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>Drug-Combination ADR Prediction &amp; SHAP Explainability (TWOSIDES Pathway)</h2>
-              <p class="subtitle">Multi-output Random Forest over ordered 2,048-bit fingerprints z = [x<sub>A</sub> &#8214; x<sub>B</sub>], explained via <code>shap.TreeExplainer</code>.</p>
+              <h2>Pairwise ML &amp; Structural Explainability <span class="badge badge-subtle">TreeSHAP &amp; Edge-MPNN GNN</span></h2>
+              <p class="subtitle">2,048-bit Random Forest (TreeSHAP) and Dual Edge-MPNN GNN (Atom Attribution) with highlighted 2D structures.</p>
             </div>
+          </div>
+
+          <div class="presets-row" id="combo-presets-row">
+            <span class="presets-label">Quick Pair Presets:</span>
+            <button class="chip combo-preset" data-a="aspirin" data-b="metoprolol">Aspirin + Metoprolol</button>
+            <button class="chip combo-preset" data-a="aspirin" data-b="warfarin">Aspirin + Warfarin</button>
+            <button class="chip combo-preset" data-a="metformin" data-b="atorvastatin">Metformin + Atorvastatin</button>
+            <button class="chip combo-preset" data-a="lisinopril" data-b="furosemide">Lisinopril + Furosemide</button>
           </div>
 
           <div class="combo-controls">
             <div class="combo-drug-box">
-              <label for="combo-search-a">Drug A Search (Bits 0–1023)</label>
-              <input type="text" id="combo-search-a" placeholder="Search Drug A..." autocomplete="off" />
+              <label for="combo-search-a">Drug A (Bits 0–1023)</label>
+              <input type="text" id="combo-search-a" placeholder="Search Drug A…" autocomplete="off" />
               <select id="combo-select-a"></select>
             </div>
 
@@ -96,39 +190,111 @@
             </div>
 
             <div class="combo-drug-box">
-              <label for="combo-search-b">Drug B Search (Bits 1024–2047)</label>
-              <input type="text" id="combo-search-b" placeholder="Search Drug B..." autocomplete="off" />
+              <label for="combo-search-b">Drug B (Bits 1024–2047)</label>
+              <input type="text" id="combo-search-b" placeholder="Search Drug B…" autocomplete="off" />
               <select id="combo-select-b"></select>
             </div>
           </div>
 
           <div class="combo-action-bar">
-            <button id="btn-predict-combo" class="btn btn-primary">Predict Combination ADRs</button>
             <div class="explain-selector">
-              <label for="shap-adr-select">Target ADR for SHAP Explanation:</label>
-              <select id="shap-adr-select"></select>
-              <button id="btn-explain-combo" class="btn btn-accent">Run TreeSHAP</button>
+              <label for="combo-model-select">Model:</label>
+              <select id="combo-model-select" style="width:auto;">
+                <option value="baseline">Random Forest + TreeSHAP (2,048-bit Morgan)</option>
+                <option value="gnn">Edge-MPNN GNN + Atom Attribution</option>
+              </select>
+              <button id="btn-predict-combo" class="btn btn-primary">Predict Pair ADRs</button>
+            </div>
+            <div class="explain-selector">
+              <label for="shap-adr-select">Explain ADR:</label>
+              <select id="shap-adr-select" style="width:auto;"></select>
+              <button id="btn-explain-combo" class="btn btn-accent">Explain Pair</button>
+            </div>
+          </div>
+
+          <div class="viz-toolbar">
+            <label class="toggle-label">
+              <input type="checkbox" id="combo-compare-toggle" />
+              <span>Compare Random Forest vs. Edge-MPNN GNN</span>
+            </label>
+            <div class="threshold-control">
+              <label for="combo-threshold">Decision Threshold: <strong id="combo-threshold-val">0.50</strong></label>
+              <input type="range" id="combo-threshold" min="0.10" max="0.90" step="0.05" value="0.50" />
             </div>
           </div>
 
           <div id="combo-meta" class="meta-strip hidden"></div>
-          <div id="combo-results" class="results-area"></div>
-          <div id="shap-results" class="shap-section hidden"></div>
+
+          <div class="combo-workspace">
+            <div id="combo-results" class="results-area">
+              <div class="empty-state">Choose two distinct drugs (or pick a Quick Pair Preset) and click <strong>Predict Pair ADRs</strong>.</div>
+            </div>
+            <div id="shap-results" class="shap-section hidden"></div>
+          </div>
         </div>
       </section>
 
-      <!-- TAB 3: Cold-Start SMILES Prediction -->
+      <!-- TAB 04: Individual-Drug ADR Prediction -->
+      <section id="tab-single" class="tab-panel" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Individual-Drug ADR Prediction <span class="badge badge-subtle">OFFSIDES Pathway</span></h2>
+              <p class="subtitle">Compare 1,024-bit Morgan Logistic Regression and Edge-MPNN Graph Neural Network predictions.</p>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <div class="field">
+              <label for="single-drug-search">Filter Drug (Name / RxNorm)</label>
+              <input type="text" id="single-drug-search" placeholder="e.g., aspirin, metformin, warfarin…" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="single-drug-select">Catalogued Drug</label>
+              <select id="single-drug-select"></select>
+            </div>
+            <div class="field">
+              <label for="single-model-select">Model Architecture</label>
+              <select id="single-model-select">
+                <option value="baseline">Logistic Regression (1,024-bit Morgan)</option>
+                <option value="gnn">Edge-MPNN GNN (Molecular Graph)</option>
+              </select>
+            </div>
+            <div class="field action-field">
+              <button id="btn-predict-single" class="btn btn-primary">Run Prediction</button>
+            </div>
+          </div>
+
+          <div class="viz-toolbar">
+            <label class="toggle-label">
+              <input type="checkbox" id="single-compare-toggle" />
+              <span>Compare Baseline vs. GNN side-by-side</span>
+            </label>
+            <div class="threshold-control">
+              <label for="single-threshold">Decision Threshold: <strong id="single-threshold-val">0.50</strong></label>
+              <input type="range" id="single-threshold" min="0.10" max="0.90" step="0.05" value="0.50" />
+            </div>
+          </div>
+
+          <div id="single-drug-meta" class="meta-strip hidden"></div>
+          <div id="single-results" class="results-area">
+            <div class="empty-state">Select a catalogued drug above and click <strong>Run Prediction</strong> to visualize its 2D structure and ADR association profile.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 05: Cold-Start SMILES Prediction -->
       <section id="tab-cold-start" class="tab-panel" role="tabpanel">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>Cold-Start Novel Molecule Prediction (SMILES Input)</h2>
-              <p class="subtitle">Validates arbitrary chemical structures with RDKit, computes 1,024-bit Morgan fingerprints, and runs inference with the OFFSIDES Logistic Regression model.</p>
+              <h2>Cold-Start Novel Molecule Prediction <span class="badge badge-subtle">SMILES Input</span></h2>
+              <p class="subtitle">Validates arbitrary chemical structures via RDKit and runs inference using Logistic Regression or Edge-MPNN GNN.</p>
             </div>
           </div>
 
           <div class="presets-row">
-            <span class="presets-label">Sample Presets:</span>
+            <span class="presets-label">Sample Molecules:</span>
             <button class="chip" data-smiles="CC(=O)OC1=CC=CC=C1C(=O)O">Aspirin</button>
             <button class="chip" data-smiles="CC(C)CC1=CC=C(C=C1)C(C)C(=O)O">Ibuprofen</button>
             <button class="chip" data-smiles="CC(=O)NC1=CC=C(O)C=C1">Acetaminophen</button>
@@ -141,8 +307,26 @@
               <label for="cold-smiles-input">SMILES String</label>
               <input type="text" id="cold-smiles-input" value="CC(=O)OC1=CC=CC=C1C(=O)O" placeholder="Enter SMILES string (e.g., CC(=O)OC1=CC=CC=C1C(=O)O)" />
             </div>
+            <div class="field">
+              <label for="cold-model-select">Model Architecture</label>
+              <select id="cold-model-select">
+                <option value="baseline">Logistic Regression (Morgan FP)</option>
+                <option value="gnn">Edge-MPNN GNN (Molecular Graph)</option>
+              </select>
+            </div>
             <div class="field action-field">
               <button id="btn-predict-cold" class="btn btn-primary">Validate &amp; Predict</button>
+            </div>
+          </div>
+
+          <div class="viz-toolbar">
+            <label class="toggle-label">
+              <input type="checkbox" id="cold-compare-toggle" />
+              <span>Compare Logistic Regression vs. Edge-MPNN GNN</span>
+            </label>
+            <div class="threshold-control">
+              <label for="cold-threshold">Decision Threshold: <strong id="cold-threshold-val">0.50</strong></label>
+              <input type="range" id="cold-threshold" min="0.10" max="0.90" step="0.05" value="0.50" />
             </div>
           </div>
 
@@ -151,13 +335,13 @@
         </div>
       </section>
 
-      <!-- TAB 4: Model Evaluation & Methodology Summary -->
+      <!-- TAB 06: Model Evaluation & Methodology Summary -->
       <section id="tab-evaluation" class="tab-panel" role="tabpanel">
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>Verified Model Evaluation &amp; Methodology Summary</h2>
-              <p class="subtitle">Dynamically loaded from <code>results/evaluation_metrics.json</code> (computed on leakage-free held-out test splits).</p>
+              <h2>Verified Model Evaluation &amp; Benchmarks <span class="badge badge-subtle">Leakage-Free Splits</span></h2>
+              <p class="subtitle">Dynamically served from <code>results/evaluation_metrics.json</code> on held-out drug and pair-disjoint test splits.</p>
             </div>
             <button id="btn-refresh-metrics" class="btn btn-secondary">↻ Refresh Metrics</button>
           </div>

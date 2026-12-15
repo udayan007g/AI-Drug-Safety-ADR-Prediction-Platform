@@ -13,8 +13,11 @@ data/raw/*.tsv.gz
 data/raw/*.zip
 data/raw/dataset_download
 
-# Large generated feature matrices & model binaries
+# Large generated feature matrices, SQLite evidence index & model binaries
 data/processed/*.npy
+data/processed/*.db
+data/processed/*.db.tmp
 models/*.joblib
+models/*.pt
 *.pkl
 *.pt

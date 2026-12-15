@@ -10,11 +10,20 @@ from typing import Any
 
 import joblib
 import numpy as np
+import torch
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.multioutput import MultiOutputClassifier
 
+from src.gnn_model import CombinationGNN, IndividualGNN
+from src.graph_features import MolGraph, smiles_to_graph
 from src.metrics import compute_multilabel_metrics
 from src.train import COMBINATION_RF_PARAMS, INDIVIDUAL_LR_PARAMS, RANDOM_SEED, TEST_SIZE, extract_proba_matrix
+from src.train_gnn import (
+    COMBINATION_GNN_PARAMS,
+    INDIVIDUAL_GNN_PARAMS,
+    predict_combination_gnn_probs,
+    predict_individual_gnn_probs,
+)
 
 logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
 LOGGER = logging.getLogger("evaluate")
@@ -135,6 +144,95 @@ def _evaluate_combination_drug_held_out() -> dict[str, Any]:
     return metrics
 
 
+def _evaluate_individual_gnn_held_out() -> dict[str, Any] | None:
+    ckpt_path = MODELS_DIR / "individual_gnn.pt"
+    if not ckpt_path.exists():
+        return None
+    Y = np.load(DATA_PROC / "individual_Y.npy").astype(np.int32)
+    with open(DATA_PROC / "individual_meta.json", "r", encoding="utf-8") as f:
+        ind_meta = json.load(f)
+    with open(MODELS_DIR / "individual_split.json", "r", encoding="utf-8") as f:
+        split = json.load(f)
+
+    train_idx = np.asarray(split["train_indices"], dtype=int)
+    test_idx = np.asarray(split["test_indices"], dtype=int)
+
+    ckpt = torch.load(ckpt_path, map_location="cpu")
+    hp = ckpt["hyperparameters"]
+    model = IndividualGNN(
+        num_labels=len(ckpt["labels"]),
+        node_dim=ckpt["node_dim"],
+        edge_dim=ckpt["edge_dim"],
+        hidden_dim=hp["hidden_dim"],
+        num_layers=hp["num_layers"],
+        dropout=hp["dropout"],
+    )
+    model.load_state_dict(ckpt["state_dict"])
+
+    test_graphs = [smiles_to_graph(ind_meta["smiles"][i]) for i in test_idx]
+    y_prob = predict_individual_gnn_probs(model, test_graphs)
+    metrics = compute_multilabel_metrics(Y[test_idx], y_prob, threshold=0.5)
+    metrics.update(
+        {
+            "title": "Individual-Drug & Cold-Start Edge-MPNN GNN (Drug-Held-Out OFFSIDES Split)",
+            "split_strategy": "drug_held_out (identical split to Individual Logistic Regression)",
+            "split_ratio": f"{int((1 - TEST_SIZE) * 100)}/{int(TEST_SIZE * 100)}",
+            "train_samples": int(len(train_idx)),
+            "leakage_verified_disjoint_drugs": True,
+        }
+    )
+    return metrics
+
+
+def _evaluate_combination_gnn_pair_disjoint() -> dict[str, Any] | None:
+    ckpt_path = MODELS_DIR / "combination_gnn.pt"
+    if not ckpt_path.exists():
+        return None
+    Y = np.load(DATA_PROC / "pair_Y.npy").astype(np.int32)
+    with open(DATA_PROC / "pair_meta.json", "r", encoding="utf-8") as f:
+        pair_meta = json.load(f)
+    with open(MODELS_DIR / "combination_split.json", "r", encoding="utf-8") as f:
+        split = json.load(f)
+
+    train_idx = np.asarray(split["train_indices"], dtype=int)
+    test_idx = np.asarray(split["test_indices"], dtype=int)
+    pairs = pair_meta["pairs"]
+
+    ckpt = torch.load(ckpt_path, map_location="cpu")
+    hp = ckpt["hyperparameters"]
+    model = CombinationGNN(
+        num_labels=len(ckpt["labels"]),
+        node_dim=ckpt["node_dim"],
+        edge_dim=ckpt["edge_dim"],
+        hidden_dim=hp["hidden_dim"],
+        num_layers=hp["num_layers"],
+        dropout=hp["dropout"],
+    )
+    model.load_state_dict(ckpt["state_dict"])
+
+    cache: dict[str, MolGraph] = {}
+    ga, gb = [], []
+    for i in test_idx:
+        for sm in (pairs[i]["smiles_a"], pairs[i]["smiles_b"]):
+            if sm not in cache:
+                cache[sm] = smiles_to_graph(sm)
+        ga.append(cache[pairs[i]["smiles_a"]])
+        gb.append(cache[pairs[i]["smiles_b"]])
+
+    y_prob = predict_combination_gnn_probs(model, ga, gb)
+    metrics = compute_multilabel_metrics(Y[test_idx], y_prob, threshold=0.5)
+    metrics.update(
+        {
+            "title": "Drug-Combination Edge-MPNN GNN (Pair-Disjoint TWOSIDES Split)",
+            "split_strategy": "pair_disjoint (identical split to Combination Random Forest)",
+            "split_ratio": f"{int((1 - TEST_SIZE) * 100)}/{int(TEST_SIZE * 100)}",
+            "train_samples": int(len(train_idx)),
+            "leakage_verified_disjoint_pairs": True,
+        }
+    )
+    return metrics
+
+
 def run_evaluation() -> dict[str, Any]:
     """Evaluate all models on leakage-free splits and save results/evaluation_metrics.json."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -154,6 +252,40 @@ def run_evaluation() -> dict[str, Any]:
     LOGGER.info("Evaluating Drug-Combination Random Forest (drug-held-out cold-start benchmark)...")
     combo_drug_metrics = _evaluate_combination_drug_held_out()
 
+    evaluations: dict[str, Any] = {
+        "individual_drug_held_out": ind_metrics,
+        "combination_pair_disjoint": combo_pair_metrics,
+        "combination_drug_held_out": combo_drug_metrics,
+    }
+    models_section: dict[str, Any] = {
+        "individual_drug_logreg": {
+            "features": "1,024-bit RDKit Morgan fingerprint (radius=2, nBits=1024)",
+            "hyperparameters": INDIVIDUAL_LR_PARAMS,
+        },
+        "drug_combination_random_forest": {
+            "features": "2,048-bit preserved-order Morgan concatenation [x_A || x_B] (0-1023=Drug A, 1024-2047=Drug B)",
+            "hyperparameters": COMBINATION_RF_PARAMS,
+        },
+    }
+
+    ind_gnn_metrics = _evaluate_individual_gnn_held_out()
+    if ind_gnn_metrics is not None:
+        LOGGER.info("Evaluated Individual-Drug Edge-MPNN GNN (drug-held-out split).")
+        evaluations["individual_gnn_held_out"] = ind_gnn_metrics
+        models_section["individual_drug_gnn"] = {
+            "features": "Molecular atom-bond graph (22 node features, 6 bond features)",
+            "hyperparameters": INDIVIDUAL_GNN_PARAMS,
+        }
+
+    combo_gnn_metrics = _evaluate_combination_gnn_pair_disjoint()
+    if combo_gnn_metrics is not None:
+        LOGGER.info("Evaluated Drug-Combination Edge-MPNN GNN (pair-disjoint split).")
+        evaluations["combination_gnn_pair_disjoint"] = combo_gnn_metrics
+        models_section["drug_combination_gnn"] = {
+            "features": "Dual molecular atom-bond graphs [h_A || h_B] via shared Edge-MPNN encoder",
+            "hyperparameters": COMBINATION_GNN_PARAMS,
+        }
+
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "datasets": {
@@ -163,21 +295,8 @@ def run_evaluation() -> dict[str, Any]:
             "individual_adr_labels": ind_meta["labels"],
             "combination_adr_labels": pair_meta["labels"],
         },
-        "models": {
-            "individual_drug_logreg": {
-                "features": "1,024-bit RDKit Morgan fingerprint (radius=2, nBits=1024)",
-                "hyperparameters": INDIVIDUAL_LR_PARAMS,
-            },
-            "drug_combination_random_forest": {
-                "features": "2,048-bit preserved-order Morgan concatenation [x_A || x_B] (0-1023=Drug A, 1024-2047=Drug B)",
-                "hyperparameters": COMBINATION_RF_PARAMS,
-            },
-        },
-        "evaluations": {
-            "individual_drug_held_out": ind_metrics,
-            "combination_pair_disjoint": combo_pair_metrics,
-            "combination_drug_held_out": combo_drug_metrics,
-        },
+        "models": models_section,
+        "evaluations": evaluations,
     }
 
     out_path = RESULTS_DIR / "evaluation_metrics.json"

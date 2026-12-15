@@ -10,7 +10,7 @@ client = TestClient(app)
 def test_frontend_and_health():
     r_root = client.get("/")
     assert r_root.status_code == 200
-    assert "Explainable AI Drug Safety" in r_root.text
+    assert "Explainable AI Drug–Drug Interaction" in r_root.text
     assert "not" in r_root.text.lower() and "clinical risk probabilities" in r_root.text.lower()
 
     r_health = client.get("/api/health")
@@ -42,6 +42,7 @@ def test_predict_single():
     assert r.status_code == 200
     data = r.json()
     assert data["drug_id"] == asp["drug_id"]
+    assert "<svg" in data["molecule_svg"]
     assert data["fingerprint_bits"] == 1024
     assert data["active_bits"] > 0
     assert len(data["predictions"]) == 15
@@ -105,6 +106,8 @@ def test_predict_combination_and_shap_explanation():
     )
     assert r_shap.status_code == 200
     exp_body = r_shap.json()
+    assert "<svg" in exp_body["drug_a_svg"]
+    assert "<svg" in exp_body["drug_b_svg"]
     exp = exp_body["explanation"]
     assert exp["target_adr"] == top_adr
     assert len(exp["drug_a_top_bits"]) == 6
@@ -121,7 +124,13 @@ def test_get_metrics():
     assert "datasets" in metrics
     assert "models" in metrics
     assert "evaluations" in metrics
-    for split_key in ["individual_drug_held_out", "combination_pair_disjoint", "combination_drug_held_out"]:
+    for split_key in [
+        "individual_drug_held_out",
+        "combination_pair_disjoint",
+        "combination_drug_held_out",
+        "individual_gnn_held_out",
+        "combination_gnn_pair_disjoint",
+    ]:
         assert split_key in metrics["evaluations"]
         block = metrics["evaluations"][split_key]
         for metric_name in [
@@ -136,3 +145,43 @@ def test_get_metrics():
             "hamming_loss",
         ]:
             assert metric_name in block
+
+
+def test_gnn_endpoints():
+    drugs = client.get("/api/drugs?limit=5").json()["drugs"]
+    d0, d1 = drugs[0], drugs[1]
+
+    r_single = client.post("/api/predict/single", json={"drug": d0["drug_id"], "model_type": "gnn", "top_n": 10})
+    assert r_single.status_code == 200
+    assert r_single.json()["model_type"] == "gnn"
+    assert len(r_single.json()["predictions"]) == 10
+
+    r_cold = client.post(
+        "/api/predict/cold-start",
+        json={"smiles": "CC(=O)OC1=CC=CC=C1C(=O)O", "model_type": "gnn", "top_n": 10},
+    )
+    assert r_cold.status_code == 200
+    assert r_cold.json()["model_type"] == "gnn"
+
+    r_combo = client.post(
+        "/api/predict/combination",
+        json={"drug_a": d0["drug_id"], "drug_b": d1["drug_id"], "model_type": "gnn", "top_n": 10},
+    )
+    assert r_combo.status_code == 200
+    top_adr = r_combo.json()["predictions"][0]["adr"]
+
+    r_exp = client.post(
+        "/api/explain/combination",
+        json={
+            "drug_a": d0["drug_id"],
+            "drug_b": d1["drug_id"],
+            "target_adr": top_adr,
+            "model_type": "gnn",
+            "top_k": 5,
+        },
+    )
+    assert r_exp.status_code == 200
+    exp = r_exp.json()["explanation"]
+    assert exp["method"] == "gnn_gradient_x_input"
+    assert len(exp["drug_a_top_atoms"]) == 5
+    assert len(exp["drug_b_top_atoms"]) == 5

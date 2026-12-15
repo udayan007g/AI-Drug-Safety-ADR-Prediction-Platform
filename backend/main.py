@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import joblib
 import numpy as np
+import torch
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -16,15 +17,21 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.explain import explain_combination_pair
+from src.explain_gnn import explain_combination_gnn_pair
 from src.features import (
     MORGAN_NBITS,
     PAIR_NBITS,
     canonicalize_smiles,
     pair_smiles_to_morgan_fp,
+    render_molecule_svg,
     smiles_to_morgan_fp,
     validate_and_parse_smiles,
 )
+from src.gnn_model import CombinationGNN, IndividualGNN
+from src.graph_features import smiles_to_graph
+from src.multidrug import analyze_multidrug_regimen, load_clinical_knowledge
 from src.train import extract_proba_matrix
+from src.train_gnn import predict_combination_gnn_probs, predict_individual_gnn_probs
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PROC = ROOT / "data" / "processed"
@@ -101,6 +108,46 @@ def _load_combination_artifacts() -> tuple[Any, list[str]]:
     return model, meta["labels"]
 
 
+@lru_cache(maxsize=1)
+def _load_individual_gnn_artifacts() -> tuple[IndividualGNN, list[str]]:
+    ckpt_path = MODELS_DIR / "individual_gnn.pt"
+    if not ckpt_path.exists():
+        raise FileNotFoundError("Individual GNN checkpoint not found. Run `python -m src.train_gnn` first.")
+    ckpt = torch.load(ckpt_path, map_location="cpu")
+    hp = ckpt["hyperparameters"]
+    model = IndividualGNN(
+        num_labels=len(ckpt["labels"]),
+        node_dim=ckpt["node_dim"],
+        edge_dim=ckpt["edge_dim"],
+        hidden_dim=hp["hidden_dim"],
+        num_layers=hp["num_layers"],
+        dropout=hp["dropout"],
+    )
+    model.load_state_dict(ckpt["state_dict"])
+    model.eval()
+    return model, ckpt["labels"]
+
+
+@lru_cache(maxsize=1)
+def _load_combination_gnn_artifacts() -> tuple[CombinationGNN, list[str]]:
+    ckpt_path = MODELS_DIR / "combination_gnn.pt"
+    if not ckpt_path.exists():
+        raise FileNotFoundError("Combination GNN checkpoint not found. Run `python -m src.train_gnn` first.")
+    ckpt = torch.load(ckpt_path, map_location="cpu")
+    hp = ckpt["hyperparameters"]
+    model = CombinationGNN(
+        num_labels=len(ckpt["labels"]),
+        node_dim=ckpt["node_dim"],
+        edge_dim=ckpt["edge_dim"],
+        hidden_dim=hp["hidden_dim"],
+        num_layers=hp["num_layers"],
+        dropout=hp["dropout"],
+    )
+    model.load_state_dict(ckpt["state_dict"])
+    model.eval()
+    return model, ckpt["labels"]
+
+
 def _resolve_drug(
     identifier: str | None = None,
     drug_id: str | None = None,
@@ -155,12 +202,14 @@ class SinglePredictRequest(BaseModel):
     drug: str | None = Field(default=None, description="Drug RxNorm ID or name")
     drug_id: str | None = None
     drug_name: str | None = None
+    model_type: Literal["baseline", "gnn"] = "baseline"
     threshold: float = Field(default=0.5, ge=0.0, le=1.0)
     top_n: int | None = Field(default=None, ge=1, le=200)
 
 
 class ColdStartRequest(BaseModel):
     smiles: str = Field(..., description="Raw SMILES string to validate with RDKit")
+    model_type: Literal["baseline", "gnn"] = "baseline"
     threshold: float = Field(default=0.5, ge=0.0, le=1.0)
     top_n: int | None = Field(default=None, ge=1, le=200)
 
@@ -174,6 +223,7 @@ class CombinationPredictRequest(BaseModel):
     drug_b_name: str | None = None
     smiles_a: str | None = None
     smiles_b: str | None = None
+    model_type: Literal["baseline", "gnn"] = "baseline"
     threshold: float = Field(default=0.5, ge=0.0, le=1.0)
     top_n: int | None = Field(default=None, ge=1, le=200)
 
@@ -189,7 +239,22 @@ class ExplainCombinationRequest(BaseModel):
     smiles_b: str | None = None
     target_adr: str | None = None
     adr: str | None = None
+    model_type: Literal["baseline", "gnn"] = "baseline"
     top_k: int = Field(default=10, ge=1, le=50)
+
+
+class PatientContextInput(BaseModel):
+    age: int | None = Field(default=None, ge=0, le=120)
+    renal_function: str | None = Field(default=None, description="normal | impaired")
+    hepatic_function: str | None = Field(default=None, description="normal | impaired")
+    conditions: list[str] = Field(default_factory=list)
+    allergies: list[str] = Field(default_factory=list)
+    other_meds: str | None = None
+
+
+class RegimenAnalysisRequest(BaseModel):
+    drugs: list[str] = Field(..., min_length=2, max_length=10, description="List of 2-10 drug RxNorm IDs or names")
+    patient_context: PatientContextInput | None = None
 
 
 @app.get("/")
@@ -207,6 +272,9 @@ def health() -> dict[str, Any]:
         "catalog_drugs": len(_load_catalog()),
         "individual_model_ready": (MODELS_DIR / "individual_logreg.joblib").exists(),
         "combination_model_ready": (MODELS_DIR / "combination_rf.joblib").exists(),
+        "individual_gnn_ready": (MODELS_DIR / "individual_gnn.pt").exists(),
+        "combination_gnn_ready": (MODELS_DIR / "combination_gnn.pt").exists(),
+        "evidence_db_ready": (DATA_PROC / "ddi_evidence.db").exists(),
         "metrics_ready": (RESULTS_DIR / "evaluation_metrics.json").exists(),
     }
 
@@ -245,8 +313,15 @@ def predict_single(req: SinglePredictRequest) -> dict[str, Any]:
             drug_name=req.drug_name,
             role="drug",
         )
-        model, labels = _load_individual_artifacts()
         fp = smiles_to_morgan_fp(drug["smiles"], dtype=np.float32)
+        if req.model_type == "gnn":
+            gnn_model, labels = _load_individual_gnn_artifacts()
+            scores = predict_individual_gnn_probs(gnn_model, [smiles_to_graph(drug["smiles"])])[0]
+            model_name = "OFFSIDES Edge-MPNN Graph Neural Network (Molecular Graph)"
+        else:
+            model, labels = _load_individual_artifacts()
+            scores = extract_proba_matrix(model, fp.reshape(1, -1))[0]
+            model_name = "OFFSIDES Multi-label Logistic Regression (1,024-bit Morgan r=2)"
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
@@ -254,14 +329,15 @@ def predict_single(req: SinglePredictRequest) -> dict[str, Any]:
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    scores = extract_proba_matrix(model, fp.reshape(1, -1))[0]
     return {
         "drug_id": drug["drug_id"],
         "drug_name": drug["drug_name"],
         "smiles": drug["smiles"],
+        "molecule_svg": render_molecule_svg(drug["smiles"]),
+        "model_type": req.model_type,
         "fingerprint_bits": MORGAN_NBITS,
         "active_bits": int(fp.sum()),
-        "model_name": "OFFSIDES Multi-label Logistic Regression (1,024-bit Morgan r=2)",
+        "model_name": model_name,
         "threshold": req.threshold,
         "predictions": _format_predictions(labels, scores, req.threshold, req.top_n),
         "disclaimer": (
@@ -277,20 +353,28 @@ def predict_cold_start(req: ColdStartRequest) -> dict[str, Any]:
         validate_and_parse_smiles(req.smiles)
         canon = canonicalize_smiles(req.smiles)
         fp = smiles_to_morgan_fp(canon, dtype=np.float32)
-        model, labels = _load_individual_artifacts()
+        if req.model_type == "gnn":
+            gnn_model, labels = _load_individual_gnn_artifacts()
+            scores = predict_individual_gnn_probs(gnn_model, [smiles_to_graph(canon)])[0]
+            model_name = "OFFSIDES Cold-Start Edge-MPNN GNN (Molecular Graph)"
+        else:
+            model, labels = _load_individual_artifacts()
+            scores = extract_proba_matrix(model, fp.reshape(1, -1))[0]
+            model_name = "OFFSIDES Cold-Start Logistic Regression (1,024-bit Morgan r=2)"
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    scores = extract_proba_matrix(model, fp.reshape(1, -1))[0]
     return {
         "input_smiles": req.smiles,
         "canonical_smiles": canon,
         "valid_smiles": True,
+        "molecule_svg": render_molecule_svg(canon),
+        "model_type": req.model_type,
         "fingerprint_bits": MORGAN_NBITS,
         "active_bits": int(fp.sum()),
-        "model_name": "OFFSIDES Cold-Start Logistic Regression (1,024-bit Morgan r=2)",
+        "model_name": model_name,
         "threshold": req.threshold,
         "predictions": _format_predictions(labels, scores, req.threshold, req.top_n),
         "disclaimer": (
@@ -320,8 +404,19 @@ def predict_combination(req: CombinationPredictRequest) -> dict[str, Any]:
         if drug_a["drug_id"] == drug_b["drug_id"] or drug_a["smiles"] == drug_b["smiles"]:
             raise ValueError("Drug A and Drug B must be two distinct drugs/structures.")
 
-        model, labels = _load_combination_artifacts()
         fp_pair = pair_smiles_to_morgan_fp(drug_a["smiles"], drug_b["smiles"], dtype=np.float32)
+        if req.model_type == "gnn":
+            gnn_model, labels = _load_combination_gnn_artifacts()
+            scores = predict_combination_gnn_probs(
+                gnn_model,
+                [smiles_to_graph(drug_a["smiles"])],
+                [smiles_to_graph(drug_b["smiles"])],
+            )[0]
+            model_name = "TWOSIDES Dual Edge-MPNN GNN ([h_A || h_B] Molecular Graphs)"
+        else:
+            model, labels = _load_combination_artifacts()
+            scores = extract_proba_matrix(model, fp_pair.reshape(1, -1))[0]
+            model_name = "TWOSIDES Multi-output Random Forest (2,048-bit [x_A || x_B] Morgan r=2)"
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
@@ -329,14 +424,14 @@ def predict_combination(req: CombinationPredictRequest) -> dict[str, Any]:
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    scores = extract_proba_matrix(model, fp_pair.reshape(1, -1))[0]
     return {
         "drug_a": drug_a,
         "drug_b": drug_b,
+        "model_type": req.model_type,
         "fingerprint_bits": PAIR_NBITS,
         "drug_a_active_bits": int(fp_pair[:MORGAN_NBITS].sum()),
         "drug_b_active_bits": int(fp_pair[MORGAN_NBITS:].sum()),
-        "model_name": "TWOSIDES Multi-output Random Forest (2,048-bit [x_A || x_B] Morgan r=2)",
+        "model_name": model_name,
         "threshold": req.threshold,
         "predictions": _format_predictions(labels, scores, req.threshold, req.top_n),
         "disclaimer": (
@@ -366,21 +461,114 @@ def explain_combination(req: ExplainCombinationRequest) -> dict[str, Any]:
         if drug_a["drug_id"] == drug_b["drug_id"] or drug_a["smiles"] == drug_b["smiles"]:
             raise ValueError("Drug A and Drug B must be two distinct drugs/structures.")
 
-        model, labels = _load_combination_artifacts()
         requested_adr = req.target_adr or req.adr
-        if not requested_adr:
-            fp_pair = pair_smiles_to_morgan_fp(drug_a["smiles"], drug_b["smiles"], dtype=np.float32)
-            scores = extract_proba_matrix(model, fp_pair.reshape(1, -1))[0]
-            requested_adr = labels[int(np.argmax(scores))]
+        if req.model_type == "gnn":
+            gnn_model, labels = _load_combination_gnn_artifacts()
+            if not requested_adr:
+                scores = predict_combination_gnn_probs(
+                    gnn_model,
+                    [smiles_to_graph(drug_a["smiles"])],
+                    [smiles_to_graph(drug_b["smiles"])],
+                )[0]
+                requested_adr = labels[int(np.argmax(scores))]
+            explanation = explain_combination_gnn_pair(
+                model=gnn_model,
+                label_names=labels,
+                target_adr=requested_adr,
+                smiles_a=drug_a["smiles"],
+                smiles_b=drug_b["smiles"],
+                top_k=req.top_k,
+            )
+        else:
+            model, labels = _load_combination_artifacts()
+            if not requested_adr:
+                fp_pair = pair_smiles_to_morgan_fp(drug_a["smiles"], drug_b["smiles"], dtype=np.float32)
+                scores = extract_proba_matrix(model, fp_pair.reshape(1, -1))[0]
+                requested_adr = labels[int(np.argmax(scores))]
 
-        explanation = explain_combination_pair(
-            model=model,
-            label_names=labels,
-            target_adr=requested_adr,
-            smiles_a=drug_a["smiles"],
-            smiles_b=drug_b["smiles"],
-            top_k=req.top_k,
-            explainer_cache=_SHAP_EXPLAINER_CACHE,
+            explanation = explain_combination_pair(
+                model=model,
+                label_names=labels,
+                target_adr=requested_adr,
+                smiles_a=drug_a["smiles"],
+                smiles_b=drug_b["smiles"],
+                top_k=req.top_k,
+                explainer_cache=_SHAP_EXPLAINER_CACHE,
+            )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    atom_scores_a: dict[int, float] = {}
+    atom_scores_b: dict[int, float] = {}
+    if req.model_type == "gnn":
+        for item in explanation.get("drug_a_top_atoms", []):
+            atom_scores_a[int(item["atom_index"])] = float(item["attribution"])
+        for item in explanation.get("drug_b_top_atoms", []):
+            atom_scores_b[int(item["atom_index"])] = float(item["attribution"])
+    else:
+        for bit_item in explanation.get("drug_a_top_bits", []):
+            val = float(bit_item["shap_value"])
+            for sub in bit_item.get("candidate_substructures", []):
+                a_idx = int(sub["atom_idx"])
+                if abs(val) > abs(atom_scores_a.get(a_idx, 0.0)):
+                    atom_scores_a[a_idx] = val
+        for bit_item in explanation.get("drug_b_top_bits", []):
+            val = float(bit_item["shap_value"])
+            for sub in bit_item.get("candidate_substructures", []):
+                a_idx = int(sub["atom_idx"])
+                if abs(val) > abs(atom_scores_b.get(a_idx, 0.0)):
+                    atom_scores_b[a_idx] = val
+
+    return {
+        "drug_a": drug_a,
+        "drug_b": drug_b,
+        "model_type": req.model_type,
+        "drug_a_svg": render_molecule_svg(drug_a["smiles"], atom_scores=atom_scores_a),
+        "drug_b_svg": render_molecule_svg(drug_b["smiles"], atom_scores=atom_scores_b),
+        "explanation": explanation,
+    }
+
+
+@app.post("/api/analyze/regimen")
+def analyze_regimen(req: RegimenAnalysisRequest) -> dict[str, Any]:
+    try:
+        resolved: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for raw_drug in req.drugs:
+            d = _resolve_drug(identifier=raw_drug, role="regimen drug")
+            if d["drug_id"] not in seen_ids:
+                seen_ids.add(d["drug_id"])
+                resolved.append(d)
+
+        if len(resolved) < 2:
+            raise ValueError("Regimen analysis requires at least two distinct catalogued drugs.")
+
+        rf_model, rf_labels = _load_combination_artifacts()
+        ind_lr_model, ind_lr_labels = _load_individual_artifacts()
+        try:
+            gnn_combo_model, gnn_combo_labels = _load_combination_gnn_artifacts()
+        except FileNotFoundError:
+            gnn_combo_model, gnn_combo_labels = None, None
+        try:
+            ind_gnn_model, ind_gnn_labels = _load_individual_gnn_artifacts()
+        except FileNotFoundError:
+            ind_gnn_model, ind_gnn_labels = None, None
+
+        return analyze_multidrug_regimen(
+            drugs=resolved,
+            rf_model=rf_model,
+            rf_labels=rf_labels,
+            gnn_combo_model=gnn_combo_model,
+            gnn_combo_labels=gnn_combo_labels,
+            ind_lr_model=ind_lr_model,
+            ind_lr_labels=ind_lr_labels,
+            ind_gnn_model=ind_gnn_model,
+            ind_gnn_labels=ind_gnn_labels,
+            patient_context=req.patient_context.model_dump() if req.patient_context else None,
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -389,10 +577,19 @@ def explain_combination(req: ExplainCombinationRequest) -> dict[str, Any]:
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
+
+@app.get("/api/case-studies")
+def list_case_studies(category: str = Query(default="", description="Optional category filter")) -> dict[str, Any]:
+    knowledge = load_clinical_knowledge()
+    studies = knowledge.get("case_studies", [])
+    categories = sorted({cs["category"] for cs in studies})
+    cat_filter = category.strip().lower()
+    if cat_filter:
+        studies = [cs for cs in studies if cs["category"].lower() == cat_filter]
     return {
-        "drug_a": drug_a,
-        "drug_b": drug_b,
-        "explanation": explanation,
+        "categories": categories,
+        "count": len(studies),
+        "case_studies": studies,
     }
 
 
